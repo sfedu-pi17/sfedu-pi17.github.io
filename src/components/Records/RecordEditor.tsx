@@ -25,6 +25,7 @@ import type {
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 
 import { setThemeColorSurface, useThemeColorOverride } from '@/hooks/useThemeColorSurface';
+import { NOTE_BLOCK_TITLE } from '@/pkg/blocks';
 import { attachmentsOf, ITEM_KIND_NOTE, ITEM_KIND_TASK, noteSegments } from '@/pkg/records';
 import { loadRecordFile } from '@/pkg/storage';
 import type { Attachment, Item, ItemKind, ItemNote, RecordFile } from '@/pkg/types';
@@ -777,6 +778,21 @@ export default function RecordEditor({
   // сохраняем только один раз за сеанс.
   const savedRef = useRef(false);
 
+  const focusBodyEnd = useCallback(() => {
+    const body = bodyRef.current;
+    if (!body) return;
+    body.focus({ preventScroll: true });
+    const range = document.createRange();
+    range.selectNodeContents(body);
+    range.collapse(false);
+    const selection = window.getSelection();
+    if (selection) {
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    savedRangeRef.current = range.cloneRange();
+  }, []);
+
   // Mantine монтирует содержимое модалки не в тот же коммит, в котором opened
   // становится true, поэтому заполнять тело можно только после появления ref.
   // Новое тело — это и новый сеанс: история предыдущего не переживает выход.
@@ -868,14 +884,15 @@ export default function RecordEditor({
     revokeUrls(urlsRef.current);
     storeRef.current.clear();
     savedRangeRef.current = null;
-    setTitle(item?.title || '');
+    const initialTitle = item?.title || (!item && isBlock ? NOTE_BLOCK_TITLE : '');
+    setTitle(initialTitle);
     setDeadline(item?.deadline || '');
     setDeadlineFocused(false);
     fillBody(body, item, storeRef.current);
     loadAttachmentImages(body, storeRef.current, urlsRef.current);
     syncBodyState(body);
     currentRef.current = {
-      title: item?.title || '',
+      title: initialTitle,
       deadline: item?.deadline || '',
       ...readBody(body, storeRef.current),
       html: serializeBody(body),
@@ -883,7 +900,18 @@ export default function RecordEditor({
     undoRef.current = [];
     redoRef.current = [];
     lastActionRef.current = { kind: '', at: 0 };
-  }, [opened, item, bodyReady]);
+    if (!item) {
+      if (isBlock) {
+        focusBodyEnd();
+      } else {
+        const input = titleInputRef.current;
+        if (input) {
+          input.focus({ preventScroll: true });
+          input.setSelectionRange(0, 0);
+        }
+      }
+    }
+  }, [opened, item, bodyReady, isBlock, focusBodyEnd]);
 
   // Правка начинается со снимка текущего состояния — именно к нему вернёт
   // отмена. Снимок берётся до изменения: у поля ввода React ещё хранит прежнее
@@ -1901,9 +1929,12 @@ export default function RecordEditor({
   };
 
   // Enter в заголовке не создаёт новую строку: карточка показывает заголовок
-  // одним абзацем, а перенос на экране и так даёт сам textarea.
+  // одним абзацем, а перенос на экране и так даёт сам textarea. Вместо переноса
+  // курсор переходит в тело записи.
   const handleTitleKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.nativeEvent.isComposing) event.preventDefault();
+    if (event.key !== 'Enter' || event.nativeEvent.isComposing) return;
+    event.preventDefault();
+    focusBodyEnd();
   };
 
   const handleScroll = useCallback((event: UIEvent<HTMLDivElement>) => {
@@ -1988,6 +2019,8 @@ export default function RecordEditor({
     chip.remove();
     refreshBody();
   };
+
+  const autoFocus = !item ? (isBlock ? 'body' : 'title') : null;
 
   return (
     <>
@@ -2077,10 +2110,10 @@ export default function RecordEditor({
         }}
       >
         <div className="recordsPinnedLayout">
-          {/* Mantine фокусит первый элемент модалки. Якорь с tabIndex=-1 принимает
-            этот автофокус вместо поля: клавиатура не всплывает сама, а «Enter»
-            не срабатывает на кнопке «Назад». */}
-          <div className="recordsEditorFocusAnchor" data-autofocus tabIndex={-1} />
+          {/* Mantine фокусит первый элемент модалки. У нового задания это заголовок,
+            у новой заметки — тело, а в остальных случаях якорь, чтобы клавиатура
+            не всплывала сама и «Enter» не срабатывал на кнопке «Назад». */}
+          {!autoFocus && <div className="recordsEditorFocusAnchor" data-autofocus tabIndex={-1} />}
           <div ref={scrollRef} className="recordsPinnedScroll" onScroll={handleScroll}>
             <div className={isBlock ? 'recordsEditor recordsEditorBlock' : 'recordsEditor'}>
               <div className="recordsEditorTitleWrap">
@@ -2099,6 +2132,7 @@ export default function RecordEditor({
                   onKeyDown={handleTitleKeyDown}
                   rows={1}
                   aria-label={isBlock ? 'Название заметки' : 'Заголовок'}
+                  data-autofocus={autoFocus === 'title' ? '' : undefined}
                 />
               </div>
               {!isBlock && (
@@ -2150,6 +2184,7 @@ export default function RecordEditor({
                 onPointerCancel={handleBodyPointerCancel}
                 onClick={handleBodyClick}
                 onContextMenu={handleBodyContextMenu}
+                data-autofocus={autoFocus === 'body' ? '' : undefined}
               />
             </div>
           </div>
