@@ -57,6 +57,7 @@ export const EXAM_SESSIONS: readonly ExamSession[] = [
 
 export const NON_WORKING_DAYS: readonly NonWorkingDay[] = [
   { date: '2026-11-04' },
+  { date: '2026-12-31', newYear: true },
   { date: '2027-01-01', newYear: true },
   { date: '2027-01-02', newYear: true },
   { date: '2027-01-04', newYear: true },
