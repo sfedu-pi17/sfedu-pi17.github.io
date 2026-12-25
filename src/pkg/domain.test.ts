@@ -828,6 +828,11 @@ describe('защита от некорректных данных', () => {
     expect(getDayOff(new Date(2027, 0, 21))?.kind).toBe('exam');
     expect(getDayOff(new Date(2027, 0, 25))?.kind).toBe('exam');
     expect(getDayOff(new Date(2027, 0, 26))?.kind).toBe('vacation');
+    expect(getDayOff(new Date(2026, 11, 31))).toEqual({
+      kind: 'holiday',
+      date: '2026-12-31',
+      newYear: true,
+    });
     expect(getDayOff(new Date(2027, 0, 1))).toEqual({
       kind: 'holiday',
       date: '2027-01-01',
