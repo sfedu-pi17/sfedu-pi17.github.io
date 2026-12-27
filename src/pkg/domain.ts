@@ -338,7 +338,8 @@ export function getMinutesRemaining(
   const span = parseSpanMinutes(times[state.num]);
   if (!span) return null;
   const target = state.status === 'ongoing' ? span.end : span.start;
-  const delta = target - (date.getHours() * 60 + date.getMinutes());
+  const targetWithDay = target + (state.dayOffset ?? 0) * 24 * 60;
+  const delta = targetWithDay - (date.getHours() * 60 + date.getMinutes());
   return delta > 0 ? delta : null;
 }
 

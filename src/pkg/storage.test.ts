@@ -35,6 +35,7 @@ import {
   persistDisciplineFiles,
   persistRecords,
   replaceHomeworkData,
+  resetSettings,
   saveAnimationSpeed,
   saveArchiveRetention,
   saveBlocks,
@@ -259,6 +260,38 @@ describe('настройка «Скорость анимации»', () => {
     saveAnimationSpeed(100);
     expect(loadAnimationSpeed()).toBe(100);
     expect(localStorage.getItem('sfedu.animationSpeed')).toBeNull();
+  });
+});
+
+describe('сброс настроек', () => {
+  it('возвращает настройки к значениям по умолчанию', () => {
+    saveRecordsEnabled(true);
+    saveDataMemoryEnabled(true);
+    saveLiquidGlassEnabled(false);
+    saveAnimationSpeed(150);
+    saveArchiveRetention('year');
+    saveColorScheme('dark');
+
+    resetSettings();
+
+    expect(loadRecordsEnabled()).toBe(false);
+    expect(loadDataMemoryEnabled()).toBe(false);
+    expect(loadLiquidGlassEnabled()).toBe(true);
+    expect(loadAnimationSpeed()).toBe(100);
+    expect(loadArchiveRetention()).toBe('month');
+    expect(loadColorScheme()).toBe('auto');
+  });
+
+  it('не трогает пометки пар и пользовательские данные', () => {
+    saveDeselectedPairs(['w1|1|1']);
+    saveGymPairs(['w1|2|2']);
+    saveDisabledExtraDisciplines(['Программирование']);
+
+    resetSettings();
+
+    expect(loadDeselectedPairs()).toEqual(['w1|1|1']);
+    expect(loadGymPairs()).toEqual(['w1|2|2']);
+    expect(loadDisabledExtraDisciplines()).toEqual(['Программирование']);
   });
 });
 

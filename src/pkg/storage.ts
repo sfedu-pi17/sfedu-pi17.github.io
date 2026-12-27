@@ -642,6 +642,21 @@ export function clearSchedulePreferences(): void {
   }
 }
 
+// Сброс настроек приложения к значениям по умолчанию. Личные данные, задания,
+// кэш расписания и пометки пар не затрагиваются.
+export function resetSettings(): void {
+  try {
+    localStorage.removeItem(COLOR_SCHEME_KEY);
+    localStorage.removeItem(LIQUID_GLASS_ENABLED_KEY);
+    localStorage.removeItem(ANIMATION_SPEED_KEY);
+    localStorage.removeItem(RECORDS_ENABLED_KEY);
+    localStorage.removeItem(DATA_MEMORY_ENABLED_KEY);
+    localStorage.removeItem(RECORDS_ARCHIVE_RETENTION_KEY);
+  } catch {
+    // приватный режим — игнорируем
+  }
+}
+
 // Версия «что нового», которую пользователь уже подтвердил. Пишем её при нажатии «ОК»,
 // чтобы модалка не показывалась повторно на тот же релиз. Отдельный ключ, без envelope.
 const WHATS_NEW_KEY = 'sfedu.whatsNewVersion';

@@ -250,6 +250,12 @@ describe('getMinutesRemaining', () => {
     expect(getMinutesRemaining({ num: 3, status: 'upcoming' }, at('11:26'))).toBe(29);
   });
 
+  it('следующая пара в будущем дне', () => {
+    expect(getMinutesRemaining({ num: 1, status: 'upcoming', dayOffset: 1 }, at('20:00'))).toBe(
+      12 * 60,
+    );
+  });
+
   it('время вышло или нет состояния -> null', () => {
     expect(getMinutesRemaining(null, at('09:00'))).toBeNull();
     expect(getMinutesRemaining({ num: 1, status: 'ongoing' }, at('09:36'))).toBeNull();

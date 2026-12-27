@@ -1,6 +1,14 @@
-import { type PointerEvent, type TransitionEvent, useRef, useState } from 'react';
+import {
+  type PointerEvent,
+  type TransitionEvent,
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 
 import { shiftDay } from '@/pkg/domain';
+import { getMotionDurationMs } from '@/pkg/motion';
 import type { DayCode } from '@/pkg/types';
 
 type Gesture = {
@@ -10,6 +18,7 @@ type Gesture = {
   dir: 'next' | 'prev' | null;
   pointerId: number;
   lastDx: number;
+  lastX: number;
   width: number;
 };
 
@@ -17,6 +26,8 @@ type UseDayCarouselOptions = {
   isReviewing: boolean;
   selectedDay: DayCode;
   weekOffset: number;
+  canGoPrev?: boolean;
+  canCommit?: (day: DayCode, weekOffset: number) => boolean;
   onCommit: (day: DayCode, weekOffset: number) => void;
 };
 
@@ -29,6 +40,8 @@ export function useDayCarousel({
   isReviewing,
   selectedDay,
   weekOffset,
+  canGoPrev = true,
+  canCommit,
   onCommit,
 }: UseDayCarouselOptions) {
   const viewportRef = useRef<HTMLDivElement | null>(null);
@@ -36,6 +49,22 @@ export function useDayCarousel({
   const pendingCommitRef = useRef<{ day: string; weekOffset: number } | null>(null);
   const [drag, setDrag] = useState({ x: 0 });
   const [settling, setSettling] = useState(false);
+
+  const completeSettling = useCallback(() => {
+    const commit = pendingCommitRef.current;
+    pendingCommitRef.current = null;
+    if (commit) onCommit(commit.day as DayCode, commit.weekOffset);
+    setSettling(false);
+    setDrag({ x: 0 });
+  }, [onCommit]);
+
+  useEffect(() => {
+    if (!settling) return;
+    // transitionend может не прийти, если transform не изменился или анимация отключена.
+    // Тогда флаг settling залип бы навсегда и все следующие свайпы перестали бы работать.
+    const timeout = setTimeout(completeSettling, getMotionDurationMs() + 120);
+    return () => clearTimeout(timeout);
+  }, [settling, completeSettling]);
 
   const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
     if (isReviewing || settling) return;
@@ -48,6 +77,7 @@ export function useDayCarousel({
       dir: null,
       pointerId: e.pointerId,
       lastDx: 0,
+      lastX: 0,
       width,
     };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -70,10 +100,19 @@ export function useDayCarousel({
       }
     }
     if (g.axis === 'x') {
-      g.dir = dx < 0 ? 'next' : 'prev';
+      const dir = dx < 0 ? 'next' : 'prev';
+      if (dir === 'prev' && !canGoPrev) {
+        g.dir = dir;
+        g.lastDx = 0;
+        g.lastX = 0;
+        setDrag({ x: 0 });
+        return;
+      }
+      g.dir = dir;
       g.lastDx = dx;
       // Клэмпим к ширине панели, чтобы при сильном уводе пальца не было пустого поля.
       const clamped = Math.max(-g.width, Math.min(g.width, dx));
+      g.lastX = clamped;
       setDrag({ x: clamped }); // содержание следует за пальцем 1:1 (transition выключен)
     }
   };
@@ -86,10 +125,23 @@ export function useDayCarousel({
     const threshold = Math.max(50, 0.25 * width);
     let commit: { day: string; weekOffset: number } | null = null;
     if (Math.abs(g.lastDx) > threshold) {
-      commit = shiftDay(selectedDay, weekOffset, g.dir === 'next' ? 1 : -1);
+      const candidate = shiftDay(selectedDay, weekOffset, g.dir === 'next' ? 1 : -1);
+      if (!canCommit || canCommit(candidate.day as DayCode, candidate.weekOffset)) {
+        commit = candidate;
+      }
+    }
+    if (!commit && g.lastDx === 0) {
+      setDrag({ x: 0 });
+      return;
     }
     pendingCommitRef.current = commit;
-    setDrag({ x: commit ? (g.dir === 'next' ? -width : width) : 0 });
+    const target = commit ? (g.dir === 'next' ? -width : width) : 0;
+    // Палец уже довёл ленту ровно до цели — transform не изменится и transitionend не сработает.
+    if (Math.abs(target - g.lastX) < 0.5) {
+      completeSettling();
+      return;
+    }
+    setDrag({ x: target });
     setSettling(true); // включает плавный transition к целевому сдвигу
   };
 
@@ -102,11 +154,7 @@ export function useDayCarousel({
 
   const onTransitionEnd = (e: TransitionEvent<HTMLDivElement>) => {
     if (e.propertyName !== 'transform' || !settling) return;
-    const commit = pendingCommitRef.current;
-    pendingCommitRef.current = null;
-    if (commit) onCommit(commit.day as DayCode, commit.weekOffset);
-    setSettling(false);
-    setDrag({ x: 0 });
+    completeSettling();
   };
 
   return {

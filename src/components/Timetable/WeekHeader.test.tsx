@@ -12,6 +12,7 @@ function renderHeader(overrides: Partial<Parameters<typeof WeekHeader>[0]> = {})
   renderWithProviders(
     <WeekHeader
       isUpper
+      canGoPrev
       onPrevWeek={onPrevWeek}
       onNextWeek={onNextWeek}
       isTodayView={false}
@@ -46,5 +47,13 @@ describe('WeekHeader', () => {
   it('прячет кнопку «Сегодня» на текущей неделе через класс', () => {
     renderHeader({ isTodayView: true });
     expect(screen.getByRole('button', { name: 'Сегодня' })).toHaveClass('todayHidden');
+  });
+
+  it('дизейблит стрелку назад, когда раньше листать нельзя', () => {
+    const { onPrevWeek } = renderHeader({ canGoPrev: false });
+    const prev = screen.getByRole('button', { name: 'Предыдущая неделя' });
+    expect(prev).toBeDisabled();
+    fireEvent.click(prev);
+    expect(onPrevWeek).not.toHaveBeenCalled();
   });
 });

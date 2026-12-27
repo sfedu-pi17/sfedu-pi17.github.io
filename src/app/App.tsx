@@ -17,7 +17,8 @@ import { useRecords } from '@/hooks/useRecords';
 import { useScheduleStatus } from '@/hooks/useScheduleStatus';
 import { useVisualViewport } from '@/hooks/useVisualViewport';
 import { dateKey } from '@/pkg/domain';
-import { applyMotionSpeed } from '@/pkg/motion';
+import { applyMotionSpeed, MOTION_SPEED_DEFAULT } from '@/pkg/motion';
+import { DEFAULT_ARCHIVE_RETENTION } from '@/pkg/records';
 import {
   INSTALL_PROMPT_MAX_DISMISSALS,
   loadAnimationSpeed,
@@ -26,6 +27,7 @@ import {
   loadInstallPromptShownAt,
   loadLiquidGlassEnabled,
   loadRecordsEnabled,
+  resetSettings as resetStoredSettings,
   saveAnimationSpeed,
   saveDataMemoryEnabled,
   saveInstallPromptDismissals,
@@ -110,6 +112,15 @@ export default function App() {
     saveRecordsEnabled(true);
     setRecordsEnabled(true);
   };
+  const resetSettings = () => {
+    resetStoredSettings();
+    setRecordsEnabled(false);
+    setDataMemoryEnabled(false);
+    setLiquidGlassEnabled(true);
+    applyMotionSpeed(MOTION_SPEED_DEFAULT);
+    setAnimationSpeed(MOTION_SPEED_DEFAULT);
+    recordsSel.setRetention(DEFAULT_ARCHIVE_RETENTION);
+  };
   // Копия пишет в хранилище в обход хуков, поэтому после импорта список
   // перечитывается, а если записей не было видно — ДЗ включаются.
   const backup = useBackup({
@@ -148,6 +159,7 @@ export default function App() {
               backup={backup}
               onResetRecords={recordsSel.reset}
               onReloadRecords={recordsSel.reload}
+              onResetSettings={resetSettings}
             />
           </Group>
         </AppShell.Header>

@@ -18,6 +18,7 @@ import {
   buildDayTimes,
   buildReviewSteps,
   dateKey,
+  DAY_ORDER,
   getCurrentWeekType,
   getDayDates,
   getLectureTimeState,
@@ -27,7 +28,7 @@ import {
   isCancelledOn,
   shiftDay,
 } from '@/pkg/domain';
-import type { DayCode, ItemNote, RecordFile } from '@/pkg/types';
+import type { DayCode, ItemNote, LectureTimeState, RecordFile } from '@/pkg/types';
 
 import ChangesBanner from './ChangesBanner';
 import DayBar from './DayBar';
@@ -39,6 +40,9 @@ import { weekForOffset } from './utils';
 import WeekHeader from './WeekHeader';
 
 type RecordsSel = ReturnType<typeof useRecords>;
+
+// Раньше начала учебного периода расписания нет — листать туда запрещено.
+const MIN_DATE_KEY = '2026-09-01';
 
 type TimetableProps = {
   recordsEnabled?: boolean;
@@ -79,15 +83,23 @@ export default function Timetable({ recordsEnabled = false, recordsSel }: Timeta
   const [isReviewing, setIsReviewing] = useState(false);
 
   // Даты/неделя зависят от now: смена суток или недели отслеживается без перезагрузки.
-  const todayDay = useMemo(() => getTodayDayCode(now), [now]);
+  // В воскресенье сегодняшнего дня в расписании нет: getTodayDayCode подставляет
+  // понедельник только для показа, но подсвечивать его как «сегодня» нельзя.
+  const todayDay = useMemo<DayCode | null>(
+    () => (now.getDay() === 0 ? null : getTodayDayCode(now)),
+    [now],
+  );
   const currentWeek = useMemo(() => getCurrentWeekType(now), [now]);
   // Тип показанной недели для расписания: чётный сдвиг — та же, нечётный — противоположная.
   const week = weekOffset % 2 === 0 ? currentWeek : currentWeek === 'upper' ? 'lower' : 'upper';
   // Зелёная обводка дня недели актуальна только когда показана текущая неделя.
   const isCurrentWeek = weekOffset === 0;
 
+  // В воскресенье сегодняшнего дня нет, но следующая пара — первая доступная
+  // в понедельник (он же показывается по умолчанию).
+  const isNextDayView = isCurrentWeek && todayDay === null && selectedDay === 'пн';
   // Подсветка текущей/следующей пары осмысленна только для сегодняшнего дня в текущей неделе.
-  const isTodayView = isCurrentWeek && selectedDay === todayDay;
+  const isTodayView = isCurrentWeek && todayDay !== null && selectedDay === todayDay;
 
   // Автообновление при возврате к приложению: почти то же, что ручная перезагрузка —
   // пересчитываем время/даты и дотягиваем свежий CSV.
@@ -115,10 +127,20 @@ export default function Timetable({ recordsEnabled = false, recordsSel }: Timeta
   }, [refresh, refreshNow]);
 
   // --- Карусель дней: состояние жеста и соседние панели ---
-  const onCommitDay = useCallback((day: DayCode, off: number) => {
-    setSelectedDay(day);
-    setWeekOffset(off);
-  }, []);
+  const canNavigateTo = useCallback(
+    (day: DayCode, off: number) => dateKey(getDayDates(off, now)[day]) >= MIN_DATE_KEY,
+    [now],
+  );
+  const onCommitDay = useCallback(
+    (day: DayCode, off: number) => {
+      if (!canNavigateTo(day, off)) return;
+      setSelectedDay(day);
+      setWeekOffset(off);
+    },
+    [canNavigateTo],
+  );
+  const prevTarget = shiftDay(selectedDay, weekOffset, -1);
+  const canGoPrev = canNavigateTo(prevTarget.day as DayCode, prevTarget.weekOffset);
   const {
     viewportRef,
     drag,
@@ -128,7 +150,14 @@ export default function Timetable({ recordsEnabled = false, recordsSel }: Timeta
     onPointerUp,
     onPointerCancel,
     onTransitionEnd,
-  } = useDayCarousel({ isReviewing, selectedDay, weekOffset, onCommit: onCommitDay });
+  } = useDayCarousel({
+    isReviewing,
+    selectedDay,
+    weekOffset,
+    canGoPrev,
+    canCommit: canNavigateTo,
+    onCommit: onCommitDay,
+  });
 
   // Записи текущей недели, сгруппированные по дню и номеру пары.
   const weekDayMap = useMemo(() => groupByWeekDay(schedule, week), [schedule, week]);
@@ -182,9 +211,17 @@ export default function Timetable({ recordsEnabled = false, recordsSel }: Timeta
   };
   // Во время перемены это будет следующая пара со статусом 'upcoming'.
   // times панели выбранного дня — чтобы подсветка шла по реальному (возможно сдвинутому) времени.
+  const firstAvailableLecture = (day: DayCode): LectureTimeState | null => {
+    for (let num = 1; num <= 6; num += 1) {
+      if (isAvailableLecture(day, num)) return { num, status: 'upcoming', dayOffset: 1 };
+    }
+    return null;
+  };
   const lectureState = isTodayView
     ? getLectureTimeState(now, (num) => isAvailableLecture(selectedDay, num), panes[1].times)
-    : null;
+    : isNextDayView
+      ? firstAvailableLecture(selectedDay)
+      : null;
   // Изменённые дни/пары для текущей отображаемой недели.
   const weekChanges = changes[week] || {};
   const dayChanged = (day: string) => {
@@ -192,7 +229,20 @@ export default function Timetable({ recordsEnabled = false, recordsSel }: Timeta
     return !!dd && Object.keys(dd).length > 0;
   };
 
-  const prevWeek = () => setWeekOffset((o) => o - 1);
+  const prevWeekDates = getDayDates(weekOffset - 1, now);
+  const canGoPrevWeek = DAY_ORDER.some((day) => dateKey(prevWeekDates[day]) >= MIN_DATE_KEY);
+  const prevWeek = () => {
+    const targetOffset = weekOffset - 1;
+    const dates = getDayDates(targetOffset, now);
+    if (dateKey(dates[selectedDay]) >= MIN_DATE_KEY) {
+      setWeekOffset(targetOffset);
+      return;
+    }
+    const firstAllowed = DAY_ORDER.find((day) => dateKey(dates[day]) >= MIN_DATE_KEY);
+    if (!firstAllowed) return;
+    setSelectedDay(firstAllowed);
+    setWeekOffset(targetOffset);
+  };
   const nextWeek = () => setWeekOffset((o) => o + 1);
   const isUpper = week === 'upper';
 
@@ -288,9 +338,10 @@ export default function Timetable({ recordsEnabled = false, recordsSel }: Timeta
           {/* Шапка: неделя по центру, «Сегодня» в правом углу */}
           <WeekHeader
             isUpper={isUpper}
+            canGoPrev={canGoPrevWeek}
             onPrevWeek={prevWeek}
             onNextWeek={nextWeek}
-            isTodayView={isTodayView}
+            isTodayView={isTodayView || isNextDayView}
             onGoToday={goToday}
           />
 
@@ -300,8 +351,11 @@ export default function Timetable({ recordsEnabled = false, recordsSel }: Timeta
             selectedDay={selectedDay}
             isCurrentWeek={isCurrentWeek}
             dayDates={dayDates}
+            minDateKey={MIN_DATE_KEY}
             dayChanged={dayChanged}
-            onSelectDay={setSelectedDay}
+            onSelectDay={(day) => {
+              if (canNavigateTo(day, weekOffset)) setSelectedDay(day);
+            }}
           />
 
           {/* Расписание на выбранный день: grid-разметка (вместо table) */}

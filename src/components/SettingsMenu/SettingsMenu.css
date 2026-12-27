@@ -173,6 +173,10 @@ button.settingsRow:disabled {
   padding: 12px var(--mantine-spacing-md);
 }
 
+.settingsRow + .settingsSliderRow {
+  border-top: 1px solid var(--mantine-color-default-border);
+}
+
 .settingsSliderRow .settingsRowIcon {
   margin-top: 2px;
 }

@@ -4,37 +4,28 @@ import {
   ActionIcon,
   Group,
   Modal,
-  Slider,
-  Switch,
   Title,
   useComputedColorScheme,
   useMantineColorScheme,
 } from '@mantine/core';
 import {
   IconArrowLeft,
-  IconCheck,
-  IconChecklist,
   IconDatabase,
-  IconDeviceLaptop,
   IconDownload,
-  IconDroplet,
-  IconGauge,
-  IconMoon,
+  IconFlask,
+  IconPalette,
+  IconRefresh,
   IconSettings,
-  IconSun,
 } from '@tabler/icons-react';
 
 import { useBackScreen } from '@/hooks/useBackScreen';
 import type { BackupController } from '@/hooks/useBackup';
-import {
-  MOTION_SPEED_MAX,
-  MOTION_SPEED_MIN,
-  MOTION_SPEED_STEP,
-  motionDurationMsForSpeed,
-} from '@/pkg/motion';
-import type { ArchiveRetention, ColorSchemeValue } from '@/pkg/types';
+import type { ArchiveRetention } from '@/pkg/types';
 
+import AppearanceScreen from './AppearanceScreen';
+import ExperimentalScreen from './ExperimentalScreen';
 import MemoryScreen from './MemoryScreen';
+import ResetSettingsDialog from './ResetSettingsDialog';
 import SettingsRow from './SettingsRow';
 
 type SettingsMenuProps = {
@@ -53,17 +44,8 @@ type SettingsMenuProps = {
   backup: BackupController;
   onResetRecords: () => void;
   onReloadRecords: () => void | Promise<void>;
+  onResetSettings: () => void;
 };
-
-const THEME_OPTIONS: Array<{
-  value: ColorSchemeValue;
-  label: string;
-  icon: typeof IconSun;
-}> = [
-  { value: 'auto', label: 'Системная', icon: IconDeviceLaptop },
-  { value: 'light', label: 'Светлая', icon: IconSun },
-  { value: 'dark', label: 'Тёмная', icon: IconMoon },
-];
 
 export default function SettingsMenu({
   recordsEnabled,
@@ -81,14 +63,26 @@ export default function SettingsMenu({
   backup,
   onResetRecords,
   onReloadRecords,
+  onResetSettings,
 }: SettingsMenuProps) {
   const [opened, openMenu, closeMenu] = useBackScreen<boolean>({ slide: true });
+  const [appearanceOpen, openAppearance, closeAppearance] = useBackScreen<boolean>({ slide: true });
+  const [experimentalOpen, openExperimental, closeExperimental] = useBackScreen<boolean>({
+    slide: true,
+  });
   const [memoryOpen, openMemory, closeMemory] = useBackScreen<boolean>({ slide: true });
+  const [resetOpen, openReset, closeReset] = useBackScreen<boolean>();
   const { colorScheme, setColorScheme } = useMantineColorScheme();
   const isLight = useComputedColorScheme('light') === 'light';
 
   const close = () => {
     closeMenu();
+  };
+
+  const confirmReset = () => {
+    setColorScheme('auto');
+    onResetSettings();
+    closeReset();
   };
 
   return (
@@ -126,134 +120,64 @@ export default function SettingsMenu({
         <div className="settingsLayout">
           <div className="settingsScroll">
             <section>
-              <div className="settingsSectionTitle">Тема оформления</div>
-              <div className="settingsCard">
-                {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
-                  <SettingsRow
-                    key={value}
-                    icon={<Icon size={20} />}
-                    title={label}
-                    right={
-                      colorScheme === value ? (
-                        <IconCheck size={20} className="settingsCheck" />
-                      ) : null
-                    }
-                    onClick={() => setColorScheme(value)}
-                  />
-                ))}
-              </div>
-            </section>
-
-            <section>
-              <div className="settingsSectionTitle">Анимации</div>
-              <div className="settingsCard">
-                <div className="settingsSliderRow">
-                  <span className="settingsRowIcon">
-                    <IconGauge size={20} />
-                  </span>
-                  <div className="settingsSliderContent">
-                    <div className="settingsSliderHead">
-                      <span className="settingsRowTitle">Скорость анимации</span>
-                      <span className="settingsSliderValue">
-                        {motionDurationMsForSpeed(animationSpeed)} мс
-                      </span>
-                    </div>
-                    <Slider
-                      min={MOTION_SPEED_MIN}
-                      max={MOTION_SPEED_MAX}
-                      step={MOTION_SPEED_STEP}
-                      value={animationSpeed}
-                      onChange={onChangeAnimationSpeed}
-                      label={null}
-                      thumbLabel="Скорость анимации"
-                      thumbValueText={(value) => `${motionDurationMsForSpeed(value)} мс`}
-                      size="md"
-                    />
-                    <div className="settingsSliderScale">
-                      <span>Медленно</span>
-                      <span>Быстро</span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            <section>
-              <div className="settingsSectionTitle">Экспериментальные функции</div>
               <div className="settingsCard">
                 <SettingsRow
-                  icon={<IconChecklist size={20} />}
-                  title="Задания по дисциплинам"
-                  description="Задания, дедлайны и блоки"
-                  right={
-                    <Switch
-                      checked={recordsEnabled}
-                      onChange={onToggleRecords}
-                      aria-label="Задания по дисциплинам"
-                      size="md"
-                    />
-                  }
+                  icon={<IconPalette size={20} />}
+                  title="Внешний вид"
+                  chevron
+                  onClick={() => openAppearance(true)}
                 />
-                <SettingsRow
-                  icon={<IconDatabase size={20} />}
-                  title="Данные и память"
-                  description="Экран памяти, очистки и резервной копии"
-                  right={
-                    <Switch
-                      checked={dataMemoryEnabled}
-                      onChange={onToggleDataMemory}
-                      aria-label="Данные и память"
-                      size="md"
-                    />
-                  }
-                />
-                <SettingsRow
-                  icon={<IconDroplet size={20} />}
-                  title="Жидкое стекло"
-                  description="Стеклянный эффект на плавающих панелях"
-                  right={
-                    <Switch
-                      checked={liquidGlassEnabled}
-                      onChange={onToggleLiquidGlass}
-                      aria-label="Жидкое стекло"
-                      size="md"
-                    />
-                  }
-                />
-              </div>
-            </section>
-
-            {dataMemoryEnabled && (
-              <section>
-                <div className="settingsSectionTitle">Данные</div>
-                <div className="settingsCard">
+                {dataMemoryEnabled && (
                   <SettingsRow
                     icon={<IconDatabase size={20} />}
                     title="Данные и память"
-                    description="Кэш, настройки, задания и резервная копия"
                     chevron
                     onClick={() => openMemory(true)}
                   />
-                </div>
-              </section>
-            )}
-
-            {canInstall && (
-              <section>
-                <div className="settingsSectionTitle">Приложение</div>
-                <div className="settingsCard">
+                )}
+                {canInstall && (
                   <SettingsRow
                     icon={<IconDownload size={20} />}
                     title="Установить app"
-                    description="Быстрый запуск и офлайн-режим"
                     onClick={onInstall}
                   />
-                </div>
-              </section>
-            )}
+                )}
+                <SettingsRow
+                  icon={<IconFlask size={20} />}
+                  title="Экспериментальные функции"
+                  chevron
+                  onClick={() => openExperimental(true)}
+                />
+                <SettingsRow
+                  icon={<IconRefresh size={20} />}
+                  title="Сбросить настройки"
+                  onClick={() => openReset(true)}
+                />
+              </div>
+            </section>
           </div>
         </div>
       </Modal>
+
+      <AppearanceScreen
+        opened={Boolean(appearanceOpen)}
+        onClose={closeAppearance}
+        colorScheme={colorScheme}
+        onColorSchemeChange={setColorScheme}
+        liquidGlassEnabled={liquidGlassEnabled}
+        onToggleLiquidGlass={onToggleLiquidGlass}
+        animationSpeed={animationSpeed}
+        onChangeAnimationSpeed={onChangeAnimationSpeed}
+      />
+
+      <ExperimentalScreen
+        opened={Boolean(experimentalOpen)}
+        onClose={closeExperimental}
+        recordsEnabled={recordsEnabled}
+        onToggleRecords={onToggleRecords}
+        dataMemoryEnabled={dataMemoryEnabled}
+        onToggleDataMemory={onToggleDataMemory}
+      />
 
       <MemoryScreen
         opened={Boolean(memoryOpen)}
@@ -263,6 +187,12 @@ export default function SettingsMenu({
         onReloadRecords={onReloadRecords}
         archiveRetention={archiveRetention}
         onChangeArchiveRetention={onChangeArchiveRetention}
+      />
+
+      <ResetSettingsDialog
+        opened={Boolean(resetOpen)}
+        onClose={closeReset}
+        onConfirm={confirmReset}
       />
     </>
   );

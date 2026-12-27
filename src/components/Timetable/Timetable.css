@@ -87,6 +87,11 @@
 }
 
 /* Отдельные состояния дня недели: порядок задаёт приоритет (сегодня < выбран < изменён) */
+.dayChip:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+
 .dayChip.dayToday {
   background-color: var(--mantine-color-blue-light);
   color: var(--mantine-color-blue-light-color);

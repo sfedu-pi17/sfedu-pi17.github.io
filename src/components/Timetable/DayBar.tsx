@@ -1,15 +1,16 @@
 import { Group } from '@mantine/core';
 
-import { DAY_ORDER } from '@/pkg/domain';
+import { dateKey, DAY_ORDER } from '@/pkg/domain';
 import type { DayCode } from '@/pkg/types';
 
 import { DAY_LABELS, formatDayDate } from './utils';
 
 type DayBarProps = {
-  todayDay: DayCode;
+  todayDay: DayCode | null;
   selectedDay: DayCode;
   isCurrentWeek: boolean;
   dayDates: Record<DayCode, Date>;
+  minDateKey?: string;
   dayChanged: (day: DayCode) => boolean;
   onSelectDay: (day: DayCode) => void;
 };
@@ -21,6 +22,7 @@ export default function DayBar({
   selectedDay,
   isCurrentWeek,
   dayDates,
+  minDateKey,
   dayChanged,
   onSelectDay,
 }: DayBarProps) {
@@ -30,6 +32,7 @@ export default function DayBar({
         const isToday = day === todayDay;
         const isSelected = day === selectedDay;
         const isChanged = dayChanged(day);
+        const isBeforeMin = minDateKey ? dateKey(dayDates[day]) < minDateKey : false;
         return (
           <button
             key={day}
@@ -42,6 +45,7 @@ export default function DayBar({
             ]
               .filter(Boolean)
               .join(' ')}
+            disabled={isBeforeMin}
             onClick={() => onSelectDay(day)}
             aria-pressed={isSelected}
           >

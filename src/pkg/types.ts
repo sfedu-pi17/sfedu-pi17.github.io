@@ -159,6 +159,8 @@ export type LectureStatus = 'ongoing' | 'upcoming';
 export type LectureTimeState = {
   num: number;
   status: LectureStatus;
+  // Для следующей пары в будущем дне: сколько суток от сегодняшнего.
+  dayOffset?: number;
 };
 
 export type LectureTimes = Record<number, string>;
