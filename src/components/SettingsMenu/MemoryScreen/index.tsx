@@ -1,6 +1,6 @@
 import './MemoryScreen.css';
 
-import { ActionIcon, Button, Group, Modal, Skeleton, Text, Title } from '@mantine/core';
+import { ActionIcon, Button, Collapse, Group, Modal, Skeleton, Text, Title } from '@mantine/core';
 import {
   IconArchive,
   IconArrowLeft,
@@ -16,7 +16,8 @@ import { useBackScreen } from '@/hooks/useBackScreen';
 import type { BackupController } from '@/hooks/useBackup';
 import { useMemoryUsage } from '@/hooks/useMemoryUsage';
 import { BACKUP_ACCEPT } from '@/pkg/backup';
-import { formatStorageSize, type MemoryCategory } from '@/pkg/memory';
+import { formatStorageSize, type MemoryCategory, type MemoryCategoryId } from '@/pkg/memory';
+import { getMotionDurationMs, MOTION_EASING } from '@/pkg/motion';
 import { ARCHIVE_RETENTION_OPTIONS } from '@/pkg/records';
 import type { ArchiveRetention } from '@/pkg/types';
 
@@ -42,6 +43,11 @@ type ClearRequest =
   | { kind: 'all' }
   | { kind: 'category'; category: MemoryCategory }
   | { kind: 'discipline'; discipline: string; category: BreakdownCategoryId };
+
+type MemorySelection = {
+  id: MemoryCategoryId;
+  moveToTop: boolean;
+};
 
 function clearMessage(request: ClearRequest): string {
   if (request.kind === 'all') {
@@ -87,12 +93,20 @@ export default function MemoryScreen({
     clearAll,
   } = useMemoryUsage(opened, onResetRecords, onReloadRecords);
   const [clearRequest, openConfirm, closeConfirm] = useBackScreen<ClearRequest>();
+  const [selection, setSelection] = useState<MemorySelection | null>(null);
+  const selectedCategory = selection?.id ?? null;
   const [expandedCategory, setExpandedCategory] = useState<BreakdownCategoryId | null>(null);
   const [breakdownVersion, setBreakdownVersion] = useState(0);
   const [retentionOpen, setRetentionOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const busy = backup.busy || clearingId !== null || clearingDiscipline !== null || clearingAll;
+
+  const selectCategory = (id: MemoryCategoryId, moveToTop: boolean) => {
+    setSelection((current) => (current?.id === id ? null : { id, moveToTop }));
+    // Разворот может остаться только у выбранной категории; чужой закрываем.
+    setExpandedCategory((current) => (current === id ? current : null));
+  };
 
   const requestClear = (category: MemoryCategory) => {
     if (category.safe) {
@@ -144,6 +158,16 @@ export default function MemoryScreen({
   const freeSpace = quota ? Math.max(0, quota.quota - quota.usage) : null;
   const retentionLabel =
     ARCHIVE_RETENTION_OPTIONS.find((option) => option.value === archiveRetention)?.label ?? '';
+  // По умолчанию список идёт от самого тяжёлого к лёгкому. Выбранная на кольце
+  // категория поднимается первой, чтобы сразу было видно подсветку, а выбор
+  // строки списка оставляет порядок прежним.
+  const sortedCategories = [...categories].sort((a, b) => b.size - a.size);
+  const orderedCategories = selection?.moveToTop
+    ? [
+        ...sortedCategories.filter((category) => category.id === selection.id),
+        ...sortedCategories.filter((category) => category.id !== selection.id),
+      ]
+    : sortedCategories;
 
   return (
     <>
@@ -179,7 +203,12 @@ export default function MemoryScreen({
               {loading ? (
                 <Skeleton height={184} width={184} circle />
               ) : (
-                <MemoryRing categories={categories} total={total} />
+                <MemoryRing
+                  categories={categories}
+                  total={total}
+                  selectedId={selectedCategory}
+                  onSelect={(id) => selectCategory(id, true)}
+                />
               )}
               {!loading && (
                 <Text size="sm" c="dimmed" ta="center">
@@ -205,7 +234,7 @@ export default function MemoryScreen({
                         <Skeleton height={16} />
                       </div>
                     ))
-                  : categories.map((category) => {
+                  : orderedCategories.map((category) => {
                       const target = breakdownTarget(category);
                       const expanded = target !== null && expandedCategory === target;
                       return (
@@ -215,6 +244,8 @@ export default function MemoryScreen({
                             clearing={clearingId === category.id}
                             disabled={busy}
                             expanded={expanded}
+                            highlighted={category.id === selectedCategory}
+                            onSelect={() => selectCategory(category.id, false)}
                             onClear={() => requestClear(category)}
                             onOpen={
                               target
@@ -225,14 +256,21 @@ export default function MemoryScreen({
                                 : undefined
                             }
                           />
-                          {expanded && target && (
-                            <MemoryBreakdown
-                              category={target}
-                              deleting={clearingDiscipline}
-                              refreshToken={breakdownVersion}
-                              onDelete={requestDisciplineClear}
-                              onClearAll={() => requestClear(category)}
-                            />
+                          {target && (
+                            <Collapse
+                              className="memoryBreakdownCollapse"
+                              expanded={expanded}
+                              transitionDuration={getMotionDurationMs()}
+                              transitionTimingFunction={MOTION_EASING}
+                            >
+                              <MemoryBreakdown
+                                category={target}
+                                deleting={clearingDiscipline}
+                                refreshToken={breakdownVersion}
+                                onDelete={requestDisciplineClear}
+                                onClearAll={() => requestClear(category)}
+                              />
+                            </Collapse>
                           )}
                         </Fragment>
                       );
@@ -242,7 +280,7 @@ export default function MemoryScreen({
                 variant="default"
                 fullWidth
                 mt="sm"
-                mb={60}
+                mb="2xl"
                 radius="lg"
                 leftSection={<IconTrash size={20} />}
                 disabled={busy || loading || total === 0}

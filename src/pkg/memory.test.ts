@@ -17,11 +17,12 @@ describe('formatStorageSize', () => {
     expect(formatStorageSize('12')).toBe('0 Б');
   });
 
-  it('байты, килобайты и мегабайты', () => {
+  it('байты, килобайты, мегабайты и гигабайты', () => {
     expect(formatStorageSize(512)).toBe('512 Б');
-    expect(formatStorageSize(1536)).toBe('1.5 КБ');
+    expect(formatStorageSize(1536)).toBe('1,5 КБ');
     expect(formatStorageSize(12 * 1024)).toBe('12 КБ');
     expect(formatStorageSize(12 * 1024 * 1024)).toBe('12 МБ');
+    expect(formatStorageSize(10240 * 1024 * 1024)).toBe('10 ГБ');
   });
 });
 

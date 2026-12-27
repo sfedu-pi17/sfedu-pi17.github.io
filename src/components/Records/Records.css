@@ -16,20 +16,20 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.recordsBtn:hover {
-  background-color: var(--mantine-color-default-hover);
-  color: var(--mantine-color-text);
+@media (hover: hover) and (pointer: fine) {
+  .recordsBtn:hover {
+    background-color: var(--mantine-color-default-hover);
+    color: var(--mantine-color-text);
+  }
 }
 
 /* Активный цвет — когда на странице дисциплины есть записи (тот же синий, что у выбранного дня) */
-.recordsBtnActive,
-.recordsBtnActive:hover {
+.recordsBtnActive {
   color: var(--mantine-color-blue-filled);
 }
 
 /* Исключённая пара: значок остаётся точкой входа, но не акцентирует внимание */
-.recordsBtnDimmed,
-.recordsBtnDimmed:hover {
+.recordsBtnDimmed {
   color: var(--mantine-color-dimmed);
 }
 
@@ -301,8 +301,7 @@
 
 /* Неактивное удаление остаётся красным, но приглушённым: так видно, что
    действие разрушительное, хотя выбрать пока нечего. */
-.recordsDeleteSelectedBtn.recordsDeleteSelectedBtn:disabled,
-.recordsDeleteSelectedBtn.recordsDeleteSelectedBtn:disabled:hover {
+.recordsDeleteSelectedBtn.recordsDeleteSelectedBtn:disabled {
   color: var(--mantine-color-red-4);
   background-color: var(--mantine-color-default);
   border-color: var(--mantine-color-default-border);
@@ -676,8 +675,10 @@
   font-weight: 600;
 }
 
-.recordsNewTaskBtn.glassSurface.glassSurface:hover {
-  --glass-background: var(--glass-background-hover);
+@media (hover: hover) and (pointer: fine) {
+  .recordsNewTaskBtn.glassSurface.glassSurface:hover {
+    --glass-background: var(--glass-background-hover);
+  }
 }
 
 /* Плавающие нижние кнопки стоят в 8px над системной полосой: исходная тень
@@ -775,18 +776,19 @@
   background-color: var(--mantine-color-default-border);
 }
 
-.recordsEditorTool:hover {
-  background: rgb(255 255 255 / 32%);
-}
+@media (hover: hover) and (pointer: fine) {
+  .recordsEditorTool:hover {
+    background: rgb(255 255 255 / 32%);
+  }
 
-[data-mantine-color-scheme='dark'] .recordsEditorTool:hover {
-  background: rgb(255 255 255 / 12%);
+  [data-mantine-color-scheme='dark'] .recordsEditorTool:hover {
+    background: rgb(255 255 255 / 12%);
+  }
 }
 
 /* Кнопка показывает формат текущего выделения: вернувшись к уже жирному
    тексту, пользователь видит, что оно жирное, а не нажимает вслепую. */
-.recordsEditorToolOn,
-.recordsEditorToolOn:hover {
+.recordsEditorToolOn {
   background-color: var(--mantine-color-blue-light);
   color: var(--mantine-color-blue-light-color);
 }
@@ -946,8 +948,10 @@
   color: var(--mantine-color-dimmed);
 }
 
-.recordsEditorChipRemove:hover {
-  color: var(--mantine-color-red-6);
+@media (hover: hover) and (pointer: fine) {
+  .recordsEditorChipRemove:hover {
+    color: var(--mantine-color-red-6);
+  }
 }
 
 .recordsFileName {
@@ -1127,13 +1131,30 @@
   pointer-events: auto;
 }
 
-.recordsScrolled .recordsScreenHeader .mantine-ActionIcon-root.glassSurface.glassSurface {
-  --glass-shadow: 0 1px 6px rgb(0 0 0 / calc(0.1 * var(--records-scroll-progress, 1)));
+/* Кнопки шапки всегда круглые: класс прокрутки снимается с DOM раньше, чем
+   React убирает glassSurface, и без этого на кадр мелькали квадратные углы. */
+.recordsEditorScreenContent .recordsScreenHeader .mantine-ActionIcon-root,
+.recordsDisciplineScreenContent .recordsScreenHeader .mantine-ActionIcon-root {
   border-radius: 50%;
 }
 
-.recordsScrolled .recordsScreenHeader .mantine-ActionIcon-root.glassSurface:hover {
-  --glass-background: var(--glass-background-hover);
+/* У маленьких кнопок шапки блик сверху складывался с рамкой и давал мыльный
+   ободок — оставляем чёткую границу ровно 1px. */
+.recordsEditorScreenContent .recordsScreenHeader .mantine-ActionIcon-root.glassSurface.glassSurface,
+.recordsDisciplineScreenContent
+  .recordsScreenHeader
+  .mantine-ActionIcon-root.glassSurface.glassSurface {
+  --glass-inset-shadow: 0 0 0 rgb(0 0 0 / 0);
+  border: 1px solid var(--glass-border-color);
+  /* Отдельный backdrop-filter на соседних маленьких кнопках давал артефакты
+     композитинга при смене ховера — под ними и так градиент шапки. */
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+.recordsScrolled .recordsScreenHeader .mantine-ActionIcon-root.glassSurface.glassSurface {
+  --glass-shadow: 0 1px 6px rgb(0 0 0 / calc(0.1 * var(--records-scroll-progress, 1)));
+  border-radius: 50%;
 }
 
 [data-mantine-color-scheme='dark']
@@ -1143,11 +1164,17 @@
   --glass-shadow: 0 1px 6px rgb(0 0 0 / calc(0.28 * var(--records-scroll-progress, 1)));
 }
 
-[data-mantine-color-scheme='dark']
-  .recordsScrolled
-  .recordsScreenHeader
-  .mantine-ActionIcon-root.glassSurface:hover {
-  --glass-background: var(--glass-background-hover);
+@media (hover: hover) and (pointer: fine) {
+  .recordsScrolled .recordsScreenHeader .mantine-ActionIcon-root.glassSurface:not(:disabled):hover {
+    --glass-background: var(--glass-background-hover);
+  }
+
+  [data-mantine-color-scheme='dark']
+    .recordsScrolled
+    .recordsScreenHeader
+    .mantine-ActionIcon-root.glassSurface:not(:disabled):hover {
+    --glass-background: var(--glass-background-hover);
+  }
 }
 
 .recordsEditorScreenContent .recordsScreenBody.recordsScreenBody {
@@ -1168,7 +1195,6 @@
    подставляет серый фон, поэтому гасим его отдельно; неактивные иконки серые,
    активные — цветом текста. */
 .recordsHistoryBtn:disabled,
-.recordsHistoryBtn:disabled:hover,
 .recordsHistoryBtn:disabled:active {
   background-color: transparent;
   color: var(--mantine-color-disabled-color);

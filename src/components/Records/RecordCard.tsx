@@ -492,7 +492,11 @@ export default function RecordCard({
           >
             <IconChevronUp
               size={20}
-              style={expanded ? undefined : { transform: 'rotate(180deg)' }}
+              // Шеврон широкий у основания, поэтому геометрический центр
+              // кажется выше/ниже оптического — сдвигаем на 1px к острию.
+              style={{
+                transform: expanded ? 'translateY(-1px)' : 'rotate(180deg) translateY(-1px)',
+              }}
             />
           </ActionIcon>
         )}

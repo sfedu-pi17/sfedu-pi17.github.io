@@ -1,6 +1,8 @@
 import { Button, Group, Modal, Stack, Text } from '@mantine/core';
 import { IconDownload } from '@tabler/icons-react';
 
+import { getMotionDurationMs } from '@/pkg/motion';
+
 type ClearConfirmModalProps = {
   message: string | null;
   busy: boolean;
@@ -26,7 +28,7 @@ export default function ClearConfirmModal({
       size="sm"
       radius="lg"
       withCloseButton={false}
-      transitionProps={{ duration: 150 }}
+      transitionProps={{ duration: getMotionDurationMs() }}
       overlayProps={{ backgroundOpacity: 0.55 }}
       title="Удалить данные?"
     >

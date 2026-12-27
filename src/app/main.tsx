@@ -8,10 +8,14 @@ import { registerSW } from 'virtual:pwa-register';
 
 import { ScheduleStatusProvider } from '@/components/ScheduleStatusProvider';
 import { ThemeColorMeta } from '@/components/ThemeColorMeta';
+import { applyMotionSpeed } from '@/pkg/motion';
 import { deliverBackupFile } from '@/pkg/pendingBackup';
+import { loadAnimationSpeed } from '@/pkg/storage';
 import { theme } from '@/pkg/theme';
 
 import App from './App';
+
+applyMotionSpeed(loadAnimationSpeed());
 
 registerSW({ immediate: true });
 

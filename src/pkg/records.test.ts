@@ -696,12 +696,14 @@ describe('hasUnfinishedDeadlineOn', () => {
 });
 
 describe('formatFileSize', () => {
-  it('байты, килобайты и мегабайты', () => {
+  it('байты, килобайты, мегабайты, гигабайты', () => {
     expect(formatFileSize(0)).toBe('');
     expect(formatFileSize(500)).toBe('500 Б');
-    expect(formatFileSize(1536)).toBe('1.5 КБ');
+    expect(formatFileSize(1536)).toBe('1,5 КБ');
     expect(formatFileSize(20 * 1024)).toBe('20 КБ');
-    expect(formatFileSize(5 * 1024 * 1024)).toBe('5.0 МБ');
+    expect(formatFileSize(5 * 1024 * 1024)).toBe('5 МБ');
+    expect(formatFileSize(10240 * 1024 * 1024)).toBe('10 ГБ');
+    expect(formatFileSize(1024 ** 3)).toBe('1 ГБ');
   });
 
   it('невалидное значение -> пусто', () => {

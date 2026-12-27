@@ -6,6 +6,7 @@
 // поэтому обновление фронта не стирает расписание у офлайн-пользователя.
 
 import { sanitizeBlocksMap } from './blocks';
+import { MOTION_SPEED_DEFAULT, MOTION_SPEED_MAX, MOTION_SPEED_MIN } from './motion';
 import {
   DEFAULT_ARCHIVE_RETENTION,
   isArchiveRetention,
@@ -197,6 +198,31 @@ export function saveLiquidGlassEnabled(enabled: boolean): void {
   try {
     if (enabled) localStorage.removeItem(LIQUID_GLASS_ENABLED_KEY);
     else localStorage.setItem(LIQUID_GLASS_ENABLED_KEY, 'false');
+  } catch {
+    // приватный режим / переполнение хранилища — игнорируем
+  }
+}
+
+// Скорость анимаций из настроек: 100 — обычная, меньше — медленнее, больше — быстрее.
+// По умолчанию ключа нет — используется MOTION_SPEED_DEFAULT.
+const ANIMATION_SPEED_KEY = 'sfedu.animationSpeed';
+
+export function loadAnimationSpeed(): number {
+  try {
+    const stored = localStorage.getItem(ANIMATION_SPEED_KEY);
+    if (stored === null) return MOTION_SPEED_DEFAULT;
+    const raw = Number(stored);
+    if (!Number.isFinite(raw)) return MOTION_SPEED_DEFAULT;
+    return Math.min(MOTION_SPEED_MAX, Math.max(MOTION_SPEED_MIN, raw));
+  } catch {
+    return MOTION_SPEED_DEFAULT;
+  }
+}
+
+export function saveAnimationSpeed(speed: number): void {
+  try {
+    if (speed === MOTION_SPEED_DEFAULT) localStorage.removeItem(ANIMATION_SPEED_KEY);
+    else localStorage.setItem(ANIMATION_SPEED_KEY, String(speed));
   } catch {
     // приватный режим / переполнение хранилища — игнорируем
   }

@@ -445,12 +445,31 @@ export function sanitizeAttachment(raw: unknown): Attachment | null {
   return attachment;
 }
 
-// Размер вложения для подписи рядом с именем файла.
+// Размер файла для подписей: байты, КБ, МБ, ГБ, ТБ. У дробных единиц один знак
+// после запятой, пока значение меньше 100, чтобы не терять мелкие размеры.
+const FILE_SIZE_UNITS = ['КБ', 'МБ', 'ГБ', 'ТБ'];
+
+function roundedFileSize(value: number): number {
+  return value < 100 ? Math.round(value * 10) / 10 : Math.round(value);
+}
+
 export function formatFileSize(bytes: unknown): string {
   if (typeof bytes !== 'number' || !Number.isFinite(bytes) || bytes <= 0) return '';
-  if (bytes < 1024) return `${bytes} Б`;
-  const kb = bytes / 1024;
-  if (kb < 1024) return `${kb < 10 ? kb.toFixed(1) : Math.round(kb)} КБ`;
-  const mb = kb / 1024;
-  return `${mb < 10 ? mb.toFixed(1) : Math.round(mb)} МБ`;
+  if (bytes < 1024) return `${Math.round(bytes)} Б`;
+
+  let value = bytes / 1024;
+  let unitIndex = 0;
+  while (unitIndex < FILE_SIZE_UNITS.length - 1 && roundedFileSize(value) >= 1024) {
+    value /= 1024;
+    unitIndex += 1;
+  }
+
+  let text: string;
+  if (value < 100) {
+    const fixed = value.toFixed(1).replace('.', ',');
+    text = fixed.endsWith(',0') ? fixed.slice(0, -2) : fixed;
+  } else {
+    text = String(Math.round(value));
+  }
+  return `${text} ${FILE_SIZE_UNITS[unitIndex]}`;
 }

@@ -1,5 +1,6 @@
 import { Button, Modal, Stack, Text } from '@mantine/core';
 
+import { getMotionDurationMs } from '@/pkg/motion';
 import type { SharedItem } from '@/pkg/shareItem';
 import type { Item } from '@/pkg/types';
 
@@ -30,7 +31,7 @@ export default function RecordsImportDialog({
       size="sm"
       radius="lg"
       withCloseButton={false}
-      transitionProps={{ duration: 150 }}
+      transitionProps={{ duration: getMotionDurationMs() }}
       overlayProps={{ backgroundOpacity: 0.55 }}
       title="Такое задание уже есть"
     >

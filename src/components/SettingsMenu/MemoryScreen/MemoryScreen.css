@@ -7,6 +7,7 @@
   --memory-series-prefs: #1baf7a;
   --memory-series-homework: #eda100;
   --memory-series-archive: #e87ba4;
+  --memory-series-other: #8d949e;
   --memory-track: var(--mantine-color-gray-3);
   display: flex;
   flex-direction: column;
@@ -59,15 +60,15 @@
   min-height: 0;
 }
 
+/* Прокручивается весь экран, а не колонка контента: иначе на широком экране
+   полоса прокрутки оказывается посередине, а не у правого края. */
 .memoryScroll {
   display: flex;
   flex: 1;
   flex-direction: column;
   gap: var(--mantine-spacing-lg);
   width: 100%;
-  max-width: 720px;
   min-height: 0;
-  margin-inline: auto;
   padding: var(--mantine-spacing-sm)
     calc(var(--mantine-spacing-sm) + env(safe-area-inset-right, 0px))
     calc(var(--mantine-spacing-xl) + env(safe-area-inset-bottom, 0px))
@@ -75,6 +76,12 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.memoryScroll > * {
+  width: 100%;
+  max-width: calc(720px - 2 * var(--mantine-spacing-sm));
+  margin-inline: auto;
 }
 
 .memorySummary {
@@ -94,13 +101,45 @@
   height: 184px;
 }
 
+.memoryRingWrapInteractive {
+  cursor: pointer;
+}
+
 .memoryRing {
   width: 100%;
   height: 100%;
-  border-radius: 50%;
-  background-color: var(--memory-track);
-  -webkit-mask: radial-gradient(circle closest-side, transparent 53%, #000 54%);
-  mask: radial-gradient(circle closest-side, transparent 53%, #000 54%);
+  overflow: visible;
+}
+
+.memoryRingTrack,
+.memoryRingArc {
+  fill: none;
+  stroke-width: 24;
+  pointer-events: none;
+}
+
+.memoryRingTrack {
+  stroke: var(--memory-track);
+}
+
+.memoryRingSelection {
+  opacity: 0;
+  transform: scale(1);
+  filter: brightness(1);
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  transition:
+    opacity var(--sfedu-motion-duration) var(--sfedu-motion-easing),
+    transform var(--sfedu-motion-duration) var(--sfedu-motion-easing),
+    filter var(--sfedu-motion-duration) var(--sfedu-motion-easing);
+  will-change: opacity, transform;
+  pointer-events: none;
+}
+
+.memoryRingSelectionActive {
+  opacity: 1;
+  transform: scale(1.06);
+  filter: brightness(1.05);
 }
 
 .memoryRingCenter {
@@ -143,6 +182,11 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  transition: transform var(--sfedu-motion-duration) var(--sfedu-motion-easing);
+}
+
+.memoryCategoryDotHighlighted {
+  transform: scale(1.5);
 }
 
 .memoryCategoryIcon {
@@ -207,10 +251,6 @@ button.memoryCategoryOpen {
   cursor: pointer;
 }
 
-.memoryCategoryOpenStatic {
-  flex: 1;
-}
-
 .memoryCategoryChevronBox {
   display: flex;
   flex: 0 0 36px;
@@ -222,7 +262,7 @@ button.memoryCategoryOpen {
 
 .memoryCategoryChevron {
   color: var(--mantine-color-dimmed);
-  transition: transform 150ms ease;
+  transition: transform var(--sfedu-motion-duration) var(--sfedu-motion-easing);
 }
 
 /* Стрелка вниз в покое, вверх — когда строка раскрыта. */
@@ -240,7 +280,7 @@ button.memoryCategoryOpen {
   border-top: 1px solid var(--mantine-color-default-border);
 }
 
-.memoryBreakdown + .memoryCategoryRow {
+.memoryBreakdownCollapse + .memoryCategoryRow {
   border-top: 1px solid var(--mantine-color-default-border);
 }
 

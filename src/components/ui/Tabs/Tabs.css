@@ -60,7 +60,7 @@
 }
 
 .uiTabsTrackSettling {
-  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--sfedu-motion-duration) var(--sfedu-motion-easing);
 }
 
 .uiTabsPane {

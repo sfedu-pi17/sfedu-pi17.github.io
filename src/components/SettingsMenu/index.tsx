@@ -4,6 +4,7 @@ import {
   ActionIcon,
   Group,
   Modal,
+  Slider,
   Switch,
   Title,
   useComputedColorScheme,
@@ -17,6 +18,7 @@ import {
   IconDeviceLaptop,
   IconDownload,
   IconDroplet,
+  IconGauge,
   IconMoon,
   IconSettings,
   IconSun,
@@ -24,6 +26,12 @@ import {
 
 import { useBackScreen } from '@/hooks/useBackScreen';
 import type { BackupController } from '@/hooks/useBackup';
+import {
+  MOTION_SPEED_MAX,
+  MOTION_SPEED_MIN,
+  MOTION_SPEED_STEP,
+  motionDurationMsForSpeed,
+} from '@/pkg/motion';
 import type { ArchiveRetention, ColorSchemeValue } from '@/pkg/types';
 
 import MemoryScreen from './MemoryScreen';
@@ -36,6 +44,8 @@ type SettingsMenuProps = {
   onToggleDataMemory: () => void;
   liquidGlassEnabled: boolean;
   onToggleLiquidGlass: () => void;
+  animationSpeed: number;
+  onChangeAnimationSpeed: (value: number) => void;
   canInstall: boolean;
   onInstall: () => void;
   archiveRetention: ArchiveRetention;
@@ -62,6 +72,8 @@ export default function SettingsMenu({
   onToggleDataMemory,
   liquidGlassEnabled,
   onToggleLiquidGlass,
+  animationSpeed,
+  onChangeAnimationSpeed,
   canInstall,
   onInstall,
   archiveRetention,
@@ -129,6 +141,40 @@ export default function SettingsMenu({
                     onClick={() => setColorScheme(value)}
                   />
                 ))}
+              </div>
+            </section>
+
+            <section>
+              <div className="settingsSectionTitle">Анимации</div>
+              <div className="settingsCard">
+                <div className="settingsSliderRow">
+                  <span className="settingsRowIcon">
+                    <IconGauge size={20} />
+                  </span>
+                  <div className="settingsSliderContent">
+                    <div className="settingsSliderHead">
+                      <span className="settingsRowTitle">Скорость анимации</span>
+                      <span className="settingsSliderValue">
+                        {motionDurationMsForSpeed(animationSpeed)} мс
+                      </span>
+                    </div>
+                    <Slider
+                      min={MOTION_SPEED_MIN}
+                      max={MOTION_SPEED_MAX}
+                      step={MOTION_SPEED_STEP}
+                      value={animationSpeed}
+                      onChange={onChangeAnimationSpeed}
+                      label={null}
+                      thumbLabel="Скорость анимации"
+                      thumbValueText={(value) => `${motionDurationMsForSpeed(value)} мс`}
+                      size="md"
+                    />
+                    <div className="settingsSliderScale">
+                      <span>Медленно</span>
+                      <span>Быстро</span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
 

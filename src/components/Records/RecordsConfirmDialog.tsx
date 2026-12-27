@@ -1,5 +1,7 @@
 import { Button, Group, Modal, Text } from '@mantine/core';
 
+import { getMotionDurationMs } from '@/pkg/motion';
+
 export type DeleteRequest = { ids: string[] };
 
 type RecordsConfirmDialogProps = {
@@ -30,7 +32,7 @@ export default function RecordsConfirmDialog({
       size="sm"
       radius="lg"
       withCloseButton={false}
-      transitionProps={{ duration: 150 }}
+      transitionProps={{ duration: getMotionDurationMs() }}
       overlayProps={{ backgroundOpacity: 0.55 }}
       zIndex={zIndex}
       title={title ?? (count > 1 ? 'Удалить выбранные задания?' : 'Удалить задание?')}

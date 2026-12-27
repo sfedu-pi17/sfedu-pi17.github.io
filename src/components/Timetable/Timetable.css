@@ -78,8 +78,8 @@
   cursor: pointer;
   border: 1px solid transparent;
   transition:
-    background-color 0.15s ease,
-    border-color 0.15s ease;
+    background-color var(--sfedu-motion-duration) var(--sfedu-motion-easing),
+    border-color var(--sfedu-motion-duration) var(--sfedu-motion-easing);
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   background-color: var(--mantine-color-default-hover);
@@ -145,7 +145,7 @@
   height: 100%;
   width: 100%;
   will-change: transform;
-  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform var(--sfedu-motion-duration) var(--sfedu-motion-easing);
   user-select: none;
   -webkit-user-select: none;
 }
@@ -198,7 +198,7 @@
    бордер виден чётко. */
 .scheduleTrack.isSettling .schedulePane {
   border-right-color: transparent;
-  transition: border-color 0.15s ease;
+  transition: border-color var(--sfedu-motion-duration) var(--sfedu-motion-easing);
 }
 
 /* Покой (свайп завершён, панель на якоре) — бордер скрыт, иначе он стоял бы ровно на краях
@@ -428,7 +428,7 @@
 }
 
 .scheduleRow > div {
-  transition: background-color 0.15s ease;
+  transition: background-color var(--sfedu-motion-duration) var(--sfedu-motion-easing);
 }
 
 /* Активная (идущая или следующая во время перемены) пара — заливка всей строки.
@@ -527,9 +527,11 @@
   -webkit-tap-highlight-color: transparent;
 }
 
-.groupMenuBtn:hover {
-  background-color: var(--mantine-color-default-hover);
-  color: var(--mantine-color-text);
+@media (hover: hover) and (pointer: fine) {
+  .groupMenuBtn:hover {
+    background-color: var(--mantine-color-default-hover);
+    color: var(--mantine-color-text);
+  }
 }
 
 /* Пункты меню пары: длинное название дисциплины не переносится на вторую строку,

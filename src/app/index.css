@@ -14,6 +14,12 @@
   outline: none !important;
 }
 
+/* Иконочные кнопки Mantine по умолчанию квадратные со скруглением 4px,
+   а по дизайн-системе это круги — как кнопки в шапках. */
+.mantine-ActionIcon-root.mantine-ActionIcon-root {
+  border-radius: 50%;
+}
+
 /* Mantine красит рамку поля в синий на фокусе — оставляем нейтральную */
 :root[data-mantine-color-scheme='light'] .m_6c018570.m_6c018570 {
   --input-bd-focus: var(--mantine-color-gray-4);
@@ -81,6 +87,37 @@ html[data-theme-surface='surface'] body {
   }
 }
 
+/* На десктопе оставляем максимально тонкую и почти незаметную полосу прокрутки,
+   чтобы она не спорила с контентом. */
+@media (hover: hover) and (pointer: fine) {
+  *::-webkit-scrollbar {
+    width: 2px;
+    height: 2px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    border-radius: 1000px;
+    background-color: color-mix(in srgb, var(--mantine-color-dimmed) 25%, transparent);
+  }
+
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in srgb, var(--mantine-color-dimmed) 45%, transparent);
+  }
+
+  /* В Chromium стандартные свойства перебивают ::-webkit-scrollbar, поэтому
+     для Firefox задаём их отдельно. */
+  @supports (-moz-appearance: none) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: color-mix(in srgb, var(--mantine-color-dimmed) 25%, transparent) transparent;
+    }
+  }
+}
+
 /* Переход между полноэкранными страницами с одинаковым фоном: старая и новая
    страницы едут в одну сторону, как будто пользователь свайпнул. */
 @keyframes pageSlideForwardOut {
@@ -120,14 +157,14 @@ html[data-theme-surface='surface'] body {
 }
 
 html[data-page-transition]::view-transition-group(root) {
-  animation-duration: 250ms;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-duration: var(--sfedu-motion-duration);
+  animation-timing-function: var(--sfedu-motion-easing);
 }
 
 html[data-page-transition]::view-transition-old(root),
 html[data-page-transition]::view-transition-new(root) {
-  animation-duration: 250ms;
-  animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+  animation-duration: var(--sfedu-motion-duration);
+  animation-timing-function: var(--sfedu-motion-easing);
   animation-fill-mode: both;
   mix-blend-mode: normal;
 }

@@ -12,8 +12,9 @@
   pointer-events: none;
 }
 
-/* Кружок-подложка тёмно-серый, сама стрелка белая (currentColor из svg). Кружок вращается
-   вместе со стрелкой, но он симметричный — заметно крутится только стрелка.
+/* Кружок-подложка тёмно-серый, сама стрелка белая (currentColor из svg); в светлой теме
+   цвета меняются местами. Кружок вращается вместе со стрелкой, но он симметричный —
+   заметно крутится только стрелка.
    transition на откат задаётся инлайном по settling (см. JSX): во время тяги его нет
    (следуем за пальцем 1:1), при отпускании — плавный откат. */
 .ptrArrow {
@@ -23,8 +24,14 @@
   align-items: center;
   justify-content: center;
   background: #191919;
+  border: 1px solid var(--mantine-color-default-border);
   border-radius: 50%;
   color: #fff;
+}
+
+[data-mantine-color-scheme='light'] .ptrArrow {
+  background: #fff;
+  color: #191919;
 }
 
 /* Непрерывное вращение стрелки при перезагрузке. Стартует с угла тяги (--ptr-spin-from задан

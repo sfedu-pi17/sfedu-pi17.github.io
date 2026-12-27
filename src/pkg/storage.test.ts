@@ -15,6 +15,7 @@ import {
   clearScheduleCache,
   clearSchedulePreferences,
   loadAllRecordFiles,
+  loadAnimationSpeed,
   loadArchiveRetention,
   loadBackupSettings,
   loadBlocks,
@@ -34,6 +35,7 @@ import {
   persistDisciplineFiles,
   persistRecords,
   replaceHomeworkData,
+  saveAnimationSpeed,
   saveArchiveRetention,
   saveBlocks,
   saveColorScheme,
@@ -231,6 +233,32 @@ describe('настройка «Жидкое стекло»', () => {
     saveLiquidGlassEnabled(true);
     expect(loadLiquidGlassEnabled()).toBe(true);
     expect(localStorage.getItem('sfedu.liquidGlassEnabled')).toBeNull();
+  });
+});
+
+describe('настройка «Скорость анимации»', () => {
+  it('по умолчанию обычная скорость', () => {
+    expect(loadAnimationSpeed()).toBe(100);
+  });
+
+  it('значение переживает перезапуск', () => {
+    saveAnimationSpeed(75);
+    expect(loadAnimationSpeed()).toBe(75);
+    expect(localStorage.getItem('sfedu.animationSpeed')).toBe('75');
+  });
+
+  it('значение вне диапазона ограничивается', () => {
+    localStorage.setItem('sfedu.animationSpeed', '999');
+    expect(loadAnimationSpeed()).toBe(200);
+    localStorage.setItem('sfedu.animationSpeed', 'abc');
+    expect(loadAnimationSpeed()).toBe(100);
+  });
+
+  it('обычная скорость убирает ключ', () => {
+    saveAnimationSpeed(150);
+    saveAnimationSpeed(100);
+    expect(loadAnimationSpeed()).toBe(100);
+    expect(localStorage.getItem('sfedu.animationSpeed')).toBeNull();
   });
 });
 

@@ -18,6 +18,8 @@ type MemoryCategoryRowProps = {
   clearing: boolean;
   disabled: boolean;
   expanded?: boolean;
+  highlighted?: boolean;
+  onSelect: () => void;
   onClear: () => void;
   onOpen?: () => void;
 };
@@ -35,13 +37,21 @@ export default function MemoryCategoryRow({
   clearing,
   disabled,
   expanded,
+  highlighted,
+  onSelect,
   onClear,
   onOpen,
 }: MemoryCategoryRowProps) {
   const Icon = ICONS[category.id];
   const content = (
     <>
-      <span className="memoryCategoryDot" style={{ backgroundColor: category.color }} aria-hidden />
+      <span
+        className={
+          highlighted ? 'memoryCategoryDot memoryCategoryDotHighlighted' : 'memoryCategoryDot'
+        }
+        style={{ backgroundColor: category.color }}
+        aria-hidden
+      />
       <Icon size={20} className="memoryCategoryIcon" />
       <span className="memoryCategoryText">
         <span className="memoryCategoryTitle">{category.label}</span>
@@ -73,13 +83,24 @@ export default function MemoryCategoryRow({
           type="button"
           className="memoryCategoryOpen"
           aria-expanded={expanded}
-          onClick={onOpen}
+          aria-pressed={highlighted}
+          onClick={() => {
+            onSelect();
+            onOpen();
+          }}
         >
           {content}
         </button>
       ) : (
         <>
-          <div className="memoryCategoryOpen memoryCategoryOpenStatic">{content}</div>
+          <button
+            type="button"
+            className="memoryCategoryOpen"
+            aria-pressed={highlighted}
+            onClick={onSelect}
+          >
+            {content}
+          </button>
           {/* У раскрываемых категорий корзина переехала внутрь разворота
               первой строкой «Удалить все». */}
           <ActionIcon

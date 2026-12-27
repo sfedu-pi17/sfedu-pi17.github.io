@@ -17,13 +17,16 @@ import { useRecords } from '@/hooks/useRecords';
 import { useScheduleStatus } from '@/hooks/useScheduleStatus';
 import { useVisualViewport } from '@/hooks/useVisualViewport';
 import { dateKey } from '@/pkg/domain';
+import { applyMotionSpeed } from '@/pkg/motion';
 import {
   INSTALL_PROMPT_MAX_DISMISSALS,
+  loadAnimationSpeed,
   loadDataMemoryEnabled,
   loadInstallPromptDismissals,
   loadInstallPromptShownAt,
   loadLiquidGlassEnabled,
   loadRecordsEnabled,
+  saveAnimationSpeed,
   saveDataMemoryEnabled,
   saveInstallPromptDismissals,
   saveInstallPromptShownAt,
@@ -62,6 +65,16 @@ export default function App() {
     saveLiquidGlassEnabled(next);
     setLiquidGlassEnabled(next);
   };
+  const [animationSpeed, setAnimationSpeed] = useState(loadAnimationSpeed);
+  const changeAnimationSpeed = (value: number) => {
+    // Сначала применяем скорость: дочерние слои читают длительность при рендере.
+    applyMotionSpeed(value);
+    saveAnimationSpeed(value);
+    setAnimationSpeed(value);
+  };
+  useEffect(() => {
+    applyMotionSpeed(animationSpeed);
+  }, [animationSpeed]);
   // Эффект включается атрибутом на корне, поэтому общий класс .glassSurface
   // работает в любом слое без проброса пропсов через всё дерево.
   useEffect(() => {
@@ -126,6 +139,8 @@ export default function App() {
               onToggleDataMemory={toggleDataMemory}
               liquidGlassEnabled={liquidGlassEnabled}
               onToggleLiquidGlass={toggleLiquidGlass}
+              animationSpeed={animationSpeed}
+              onChangeAnimationSpeed={changeAnimationSpeed}
               canInstall={canInstall}
               onInstall={() => void promptInstall()}
               archiveRetention={recordsSel.retention}

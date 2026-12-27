@@ -27,8 +27,10 @@
   cursor: pointer;
 }
 
-.blockRow:hover {
-  background-color: var(--mantine-color-default-hover);
+@media (hover: hover) and (pointer: fine) {
+  .blockRow:hover {
+    background-color: var(--mantine-color-default-hover);
+  }
 }
 
 /* Строку можно перетащить долгим нажатием — курсор намекает на это мышью. */

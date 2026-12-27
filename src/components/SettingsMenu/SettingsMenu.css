@@ -44,12 +44,12 @@
   min-height: 0;
 }
 
+/* Прокручивается весь экран, а не колонка контента: иначе на широком экране
+   полоса прокрутки оказывается посередине, а не у правого края. */
 .settingsScroll {
   flex: 1;
   width: 100%;
-  max-width: 720px;
   min-height: 0;
-  margin-inline: auto;
   padding: var(--mantine-spacing-sm)
     calc(var(--mantine-spacing-sm) + env(safe-area-inset-right, 0px))
     calc(var(--mantine-spacing-xl) + env(safe-area-inset-bottom, 0px))
@@ -57,6 +57,12 @@
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
+}
+
+.settingsScroll > * {
+  width: 100%;
+  max-width: calc(720px - 2 * var(--mantine-spacing-sm));
+  margin-inline: auto;
 }
 
 .settingsSectionTitle {
@@ -104,8 +110,10 @@ button.settingsRow {
   cursor: pointer;
 }
 
-button.settingsRow:hover:not(:disabled) {
-  background-color: var(--mantine-color-default-hover);
+@media (hover: hover) and (pointer: fine) {
+  button.settingsRow:hover:not(:disabled) {
+    background-color: var(--mantine-color-default-hover);
+  }
 }
 
 button.settingsRow:disabled {
@@ -156,6 +164,48 @@ button.settingsRow:disabled {
 .settingsRowChevron {
   flex: 0 0 auto;
   color: var(--mantine-color-dimmed);
+}
+
+.settingsSliderRow {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--mantine-spacing-sm);
+  padding: 12px var(--mantine-spacing-md);
+}
+
+.settingsSliderRow .settingsRowIcon {
+  margin-top: 2px;
+}
+
+.settingsSliderContent {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  min-width: 0;
+}
+
+.settingsSliderHead {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+}
+
+.settingsSliderValue {
+  flex: 0 0 auto;
+  color: var(--mantine-color-dimmed);
+  font-size: 12px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.settingsSliderScale {
+  display: flex;
+  justify-content: space-between;
+  color: var(--mantine-color-dimmed);
+  font-size: 11px;
+  line-height: 16px;
 }
 
 .settingsCheck {

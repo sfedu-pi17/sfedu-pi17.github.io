@@ -73,7 +73,7 @@
 }
 
 .installPromptDetailsChevron {
-  transition: transform 150ms ease;
+  transition: transform var(--sfedu-motion-duration) var(--sfedu-motion-easing);
 }
 
 .installPromptDetails[open] .installPromptDetailsChevron {

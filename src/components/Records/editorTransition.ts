@@ -100,25 +100,43 @@ export function elementRect(element: Element | null): Rect | null {
 
 // Карточка задания в списке: по id для существующего, по тексту — для нового,
 // у которого на момент закрытия ещё нет id.
-export function cardTitleElement(id: string | null | undefined, text: string): Element | null {
+export function cardTitleElement(
+  id: string | null | undefined,
+  text: string,
+  exclude?: ReadonlySet<Element>,
+): Element | null {
   if (id) {
     const card = document.querySelector(`[data-note-id="${id}"]`);
     const element = card?.querySelector('.recordsTitle, .recordsText');
     if (element) return element;
     const block = document.querySelector(`[data-block-id="${id}"]`);
-    const blockTitle = block?.querySelector('.blockRowTitle');
-    if (blockTitle) return blockTitle;
+    return block?.querySelector('.blockRowTitle') ?? null;
   }
   if (!text) return null;
   for (const card of document.querySelectorAll('[data-note-id]')) {
     const element = card.querySelector('.recordsTitle, .recordsText');
-    if (element && element.textContent?.trim() === text) return element;
+    if (element && !exclude?.has(element) && element.textContent?.trim() === text) return element;
   }
   for (const block of document.querySelectorAll('[data-block-id]')) {
     const blockTitle = block.querySelector('.blockRowTitle');
-    if (blockTitle && blockTitle.textContent?.trim() === text) return blockTitle;
+    if (blockTitle && !exclude?.has(blockTitle) && blockTitle.textContent?.trim() === text) {
+      return blockTitle;
+    }
   }
   return null;
+}
+
+export function existingCardTitles(): Set<Element> {
+  const titles = new Set<Element>();
+  for (const card of document.querySelectorAll('[data-note-id]')) {
+    const element = card.querySelector('.recordsTitle, .recordsText');
+    if (element) titles.add(element);
+  }
+  for (const block of document.querySelectorAll('[data-block-id]')) {
+    const element = block.querySelector('.blockRowTitle');
+    if (element) titles.add(element);
+  }
+  return titles;
 }
 
 // Копия заголовка, которая летит между карточкой и страницей редактора. Живёт

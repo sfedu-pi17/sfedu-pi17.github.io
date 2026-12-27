@@ -2,6 +2,7 @@ import { Button, Group, Modal, Stack, Text } from '@mantine/core';
 
 import type { ImportMode } from '@/hooks/useBackup';
 import type { ParsedBackup } from '@/pkg/backup';
+import { getMotionDurationMs } from '@/pkg/motion';
 import { formatFileSize } from '@/pkg/records';
 
 type BackupImportDialogProps = {
@@ -31,7 +32,7 @@ export default function BackupImportDialog({
       size="sm"
       radius="lg"
       withCloseButton={false}
-      transitionProps={{ duration: 150 }}
+      transitionProps={{ duration: getMotionDurationMs() }}
       overlayProps={{ backgroundOpacity: 0.55 }}
       title="Импорт резервной копии"
     >
